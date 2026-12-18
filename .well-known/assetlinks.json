@@ -1,8 +1,9 @@
+
 [{
       "relation": ["delegate_permission/common.handle_all_urls"],
       "target": {
         "namespace": "android_app",
-        "package_name": "io.github.prbweb.georinf",
-        "sha256_cert_fingerprints": ["3C:C8:EA:94:92:8E:F6:91:F0:72:67:70:7D:25:F7:64:41:C7:33:94:BB:EC:20:47:93:87:4E:62:68:FF:2E:7B"]
+        "package_name": "io.github.prbweb.twa",
+        "sha256_cert_fingerprints": ["82:62:9D:49:57:05:1F:43:5D:C8:02:00:5C:43:CB:E6:99:7D:DC:14:7B:98:6D:6D:A1:A1:21:B1:6C:25:39:37"]
       }
     }]
