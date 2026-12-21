@@ -1,5 +1,5 @@
 // Service worker – Misceláneos (funciona sin conexión)
-const CACHE = 'misc-v27';
+const CACHE = 'misc-v28';
 const BASE = new URL('./', self.location).href;
 const PAGINA = BASE + 'index.html';
 const ARCHIVOS = ['', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'config.js'].map(f => BASE + f);
@@ -61,7 +61,7 @@ self.addEventListener('fetch', e => {
   if (req.mode === 'navigate') {
     e.respondWith((async () => {
       try {
-        const r = await conTiempo(fetch(req), ESPERA_RED);
+        const r = await conTiempo(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }), ESPERA_RED);   // siempre pregunta al servidor si hay versión nueva
         if (r && r.ok) {
           const c = await caches.open(CACHE);
           const copia = await limpia(r.clone());
@@ -82,7 +82,8 @@ self.addEventListener('fetch', e => {
 
   // Resto (íconos, manifest, fuentes): la copia guardada al instante y se actualiza por detrás
   e.respondWith((async () => {
-    const guardada = await caches.match(req, { ignoreSearch: req.url.startsWith(BASE) });
+    const conVersion = new URL(req.url).searchParams.has('v');   // herramientas.js?v=N: cada versión es un archivo distinto
+    const guardada = await caches.match(req, { ignoreSearch: !conVersion });
     const red = fetch(req).then(r => { guardar(req, r); return r; });
     if (guardada) { e.waitUntil(red.catch(() => {})); return guardada; }
     try { return await red; } catch (_) { return Response.error(); }
