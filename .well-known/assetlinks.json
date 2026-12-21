@@ -1,9 +1,18 @@
-
-[{
-      "relation": ["delegate_permission/common.handle_all_urls"],
-      "target": {
-        "namespace": "android_app",
-        "package_name": "io.github.prbweb.twa",
-        "sha256_cert_fingerprints": ["82:62:9D:49:57:05:1F:43:5D:C8:02:00:5C:43:CB:E6:99:7D:DC:14:7B:98:6D:6D:A1:A1:21:B1:6C:25:39:37"]
-      }
-    }]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.prbweb.twa",
+      "sha256_cert_fingerprints": ["82:62:9D:49:57:05:1F:43:5D:C8:02:00:5C:43:CB:E6:99:7D:DC:14:7B:98:6D:6D:A1:A1:21:B1:6C:25:39:37"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.miscelaneos.gh",
+      "sha256_cert_fingerprints": ["DF:38:D0:36:55:56:40:BD:15:D9:EE:83:0B:13:0C:EA:3A:8F:FD:F4:2D:1C:CA:5E:01:61:72:67:32:1B:B8:C3"]
+    }
+  }
+]
