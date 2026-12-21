@@ -1,8 +1,8 @@
 // Service worker – Misceláneos (funciona sin conexión)
-const CACHE = 'misc-v28';
+const CACHE = 'misc-v29';
 const BASE = new URL('./', self.location).href;
 const PAGINA = BASE + 'index.html';
-const ARCHIVOS = ['', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'config.js'].map(f => BASE + f);
+const ARCHIVOS = ['', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'config.js', 'modulos.js'].map(f => BASE + f);
 const ESPERA_RED = 3500; // ms: si la red no responde, se usa la copia guardada
 
 // Copia "limpia" de una respuesta (Android no acepta abrir respuestas que vinieron de una redirección)
@@ -56,6 +56,21 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   // Solo archivos de la propia app: las consultas al servidor (Supabase: usuarios y permisos) van siempre directo a la red
   if (req.method !== 'GET' || !req.url.startsWith(BASE)) return;
+
+  // Herramientas (modulos.js) y configuración: primero la red (versión nueva); sin internet, la copia guardada
+  if (/\/(modulos|config)\.js$/.test(new URL(req.url).pathname)) {
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      try {
+        const r = await conTiempo(fetch(req, { cache: 'no-cache' }), 8000);
+        if (r && r.ok) { await c.put(req, await limpia(r.clone())); return r; }
+        throw new Error('respuesta no válida');
+      } catch (_) {
+        return (await c.match(req, { ignoreSearch: true })) || new Response('', { status: 504 });
+      }
+    })());
+    return;
+  }
 
   // Abrir la app (navegación): red con límite de tiempo; si no hay, la copia guardada
   if (req.mode === 'navigate') {
