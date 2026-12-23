@@ -26,6 +26,9 @@
   .ico svg{width:26px;height:26px}
   .hero h1{margin:0;font-size:clamp(26px,4.6vw,42px);font-weight:800;letter-spacing:-.03em;line-height:1.05;color:#f8fafc}
   .lead{margin:6px 0 0;color:var(--mut);font-size:15.5px;line-height:1.5;max-width:780px}
+  .ver{margin:10px 0 0;font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ver.ok{color:#4ade80}.ver.nueva{color:#fbbf24}
+  html.claro .ver.ok{color:#15803d} html.claro .ver.nueva{color:#b45309}
   .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 18px}
   .search{flex:1 1 260px;position:relative}
   .search input{width:100%;height:44px;padding:0 14px 0 40px;border-radius:12px;font-size:15px;color:var(--tx);background:var(--in);border:1px solid var(--line2);outline:none}
@@ -105,6 +108,7 @@
   <span class="pill">Panel de gestión · Misceláneos</span>
   <div class="hrow"><div class="ico" style="background:linear-gradient(135deg,#22c55e,#15803d)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><h1>Misceláneos</h1></div>
   <p class="lead">Herramientas de cálculo, catálogos, simuladores y material de estudio · Funciona sin conexión a internet</p>
+  <p class="ver" id="verApp"></p>
 </header>
 
 <div class="tools">
@@ -603,6 +607,23 @@ pintar();
 })();
 </script>
 <script>
+/* Versión: "instalada" = la guardada en el teléfono; "última" = la publicada en GitHub (version.json) */
+(async () => {
+  const el = document.getElementById('verApp'); if (!el) return;
+  let inst = null, ult = null;
+  try { inst = await (await fetch('version.json')).json(); } catch (_) {}
+  if (inst) el.textContent = 'Versión instalada: ' + inst.texto;
+  if (!navigator.onLine) { if (inst) el.textContent += ' · sin conexión'; return; }
+  try { ult = await (await fetch('version.json?red=' + Date.now(), { cache: 'no-store' })).json(); } catch (_) { return; }
+  if (inst && ult && ult.id > inst.id) {
+    el.className = 'ver nueva';
+    el.textContent = 'Versión instalada: ' + inst.texto + ' · Hay una versión nueva del ' + ult.texto + ': cierra y vuelve a abrir la app';
+  } else if (ult || inst) {
+    el.className = 'ver ok';
+    el.textContent = '✓ Última versión: ' + (inst || ult).texto;
+  }
+})();
+
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(()=>{});
 }

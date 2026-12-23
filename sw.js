@@ -1,8 +1,8 @@
 // Service worker – Misceláneos (funciona sin conexión)
-const CACHE = 'misc-v30';
+const CACHE = 'misc-v31';
 const BASE = new URL('./', self.location).href;
 const PAGINA = BASE + 'index.html';
-const ARCHIVOS = ['', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'config.js', 'modulos.js'].map(f => BASE + f);
+const ARCHIVOS = ['', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'config.js', 'modulos.js', 'version.json'].map(f => BASE + f);
 
 // Copia "limpia" de una respuesta (Android no acepta abrir respuestas que vinieron de una redirección)
 async function limpia(r) {
@@ -39,6 +39,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   // Solo archivos de la propia app: las consultas al servidor (Supabase: usuarios y permisos) van siempre directo a la red
   if (req.method !== 'GET' || !req.url.startsWith(BASE)) return;
+  // Consulta de la última versión publicada (version.json?red=...): siempre directo a GitHub, sin copia guardada
+  if (new URL(req.url).searchParams.has('red')) return;
 
   // "Primero lo guardado" (igual que el Generador de informes): abre al instante con la copia del teléfono
   // y, si hay internet, descarga la versión nueva en segundo plano (se verá en la siguiente apertura).
