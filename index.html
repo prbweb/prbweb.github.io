@@ -312,7 +312,9 @@ pintar();
           var body = lote.map(function (r) { return { modulo: r.modulo, rid: r.rid, data: r.data, deleted: r.deleted, updated_at: r.updated_at }; });
           try { await api('/rest/v1/misc_datos?on_conflict=owner,modulo,rid', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(body) }); }
           catch (e) { break; }   /* sin red: se reintenta más tarde */
-          c = leerCola().slice(lote.length); escCola(c);
+          /* quita solo lo que se subió: si un registro cambió o se borró durante la subida, sigue en la cola */
+          c = leerCola().filter(function (x) { return !lote.some(function (r) { return r.modulo === x.modulo && r.rid === x.rid && r.updated_at === x.updated_at && r.deleted === x.deleted && r.data === x.data; }); });
+          escCola(c);
           actualizarPend();
         }
       } catch (e) {}
