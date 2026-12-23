@@ -280,6 +280,49 @@ pintar();
     var t = await r.text(); return t ? JSON.parse(t) : null;
   }
   function rpc(fn, args) { return api('/rest/v1/rpc/' + fn, { method: 'POST', body: JSON.stringify(args) }); }
+
+  /* ---------- Datos de los módulos en la nube (tabla misc_datos) ----------
+     Los módulos (cargados en el mismo origen) llaman a window.miscDatos.
+     Guardar/borrar entran a una cola que se vacía cuando hay sesión e internet;
+     así los cambios hechos sin conexión no se pierden. */
+  window.miscDatos = (function () {
+    var COLA = 'misc_cola';
+    var leerCola = function () { try { return JSON.parse(localStorage.getItem(COLA) || '[]'); } catch (e) { return []; } };
+    var escCola = function (c) { try { localStorage.setItem(COLA, JSON.stringify(c)); } catch (e) {} };
+    var listo = function () { return !!(cfg && cfg.url && ses && ses.access_token); };
+    async function bajar(modulo) {
+      if (!listo() || !navigator.onLine) return null;
+      try { return await api('/rest/v1/misc_datos?select=rid,data,deleted,updated_at,pos&modulo=eq.' + encodeURIComponent(modulo)); }
+      catch (e) { return null; }
+    }
+    function encolar(row) {
+      var c = leerCola().filter(function (x) { return !(x.modulo === row.modulo && x.rid === row.rid); });
+      c.push(row); escCola(c); vaciar();
+    }
+    function guardar(modulo, rid, obj) { encolar({ modulo: modulo, rid: String(rid), data: JSON.stringify(obj), deleted: false, updated_at: new Date().toISOString() }); }
+    function borrar(modulo, rid) { encolar({ modulo: modulo, rid: String(rid), data: null, deleted: true, updated_at: new Date().toISOString() }); }
+    var vaciando = false;
+    async function vaciar() {
+      if (vaciando || !listo() || !navigator.onLine) return;
+      vaciando = true;
+      try {
+        var c = leerCola();
+        while (c.length) {
+          var lote = c.slice(0, 20);
+          var body = lote.map(function (r) { return { modulo: r.modulo, rid: r.rid, data: r.data, deleted: r.deleted, updated_at: r.updated_at }; });
+          try { await api('/rest/v1/misc_datos?on_conflict=owner,modulo,rid', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(body) }); }
+          catch (e) { break; }   /* sin red: se reintenta más tarde */
+          c = leerCola().slice(lote.length); escCola(c);
+          actualizarPend();
+        }
+      } catch (e) {}
+      vaciando = false; actualizarPend();
+    }
+    function actualizarPend() { try { if (window.__miscPend) window.__miscPend(leerCola().length); } catch (e) {} }
+    window.addEventListener('online', vaciar);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) vaciar(); });
+    return { bajar: bajar, guardar: guardar, borrar: borrar, vaciar: vaciar, listo: listo, pendientes: function () { return leerCola().length; } };
+  })();
   function mensajeAuth(t) {
     t = String(t || '');
     if (/Invalid login credentials/i.test(t)) return 'Usuario o contraseña incorrectos.';
@@ -429,6 +472,7 @@ pintar();
     yo = p;
     q('#pgsAuth').hidden = true; q('#pgsAuth').innerHTML = '';
     aplicar(); pintarChip();
+    try { window.miscDatos.vaciar(); } catch (e) {}
     if (yo.es_admin) revisarPendientes();
     clearInterval(timer); timer = setInterval(revisar, CADA);
     if (window.__miscAbrirHash) window.__miscAbrirHash();
