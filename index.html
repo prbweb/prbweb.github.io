@@ -118,7 +118,7 @@
 
 <div id="menu"></div>
 <div class="vacio" id="vacio">Sin resultados</div>
-<footer>Misceláneos · 34 herramientas</footer>
+<footer>Misceláneos · 35 herramientas</footer>
 </div>
 
 <div id="vista">
@@ -287,8 +287,15 @@ pintar();
      así los cambios hechos sin conexión no se pierden. */
   window.miscDatos = (function () {
     var COLA = 'misc_cola';
-    var leerCola = function () { try { return JSON.parse(localStorage.getItem(COLA) || '[]'); } catch (e) { return []; } };
-    var escCola = function (c) { try { localStorage.setItem(COLA, JSON.stringify(c)); } catch (e) {} };
+    /* La cola vive en memoria; en localStorage queda una copia. Si no cabe (procedimientos con muchas fotos o PDF),
+       se guarda ahí lo que quepa y lo pesado se sube igual desde memoria. */
+    var Q = []; try { Q = JSON.parse(localStorage.getItem(COLA) || '[]'); } catch (e) { Q = []; }
+    var leerCola = function () { return Q.slice(); };
+    var escCola = function (c) {
+      Q = c;
+      try { localStorage.setItem(COLA, JSON.stringify(c)); }
+      catch (e) { try { localStorage.setItem(COLA, JSON.stringify(c.filter(function (r) { return !r.data || r.data.length < 200000; }))); } catch (_) { try { localStorage.removeItem(COLA); } catch (__) {} } }
+    };
     var listo = function () { return !!(cfg && cfg.url && ses && ses.access_token); };
     async function bajar(modulo) {
       if (!listo() || !navigator.onLine) return null;
@@ -308,7 +315,8 @@ pintar();
       try {
         var c = leerCola();
         while (c.length) {
-          var lote = c.slice(0, 20);
+          var lote = [], peso = 0;
+          for (var n = 0; n < c.length && n < 20; n++) { peso += (c[n].data || '').length; if (n && peso > 2500000) break; lote.push(c[n]); }
           var body = lote.map(function (r) { return { modulo: r.modulo, rid: r.rid, data: r.data, deleted: r.deleted, updated_at: r.updated_at }; });
           try { await api('/rest/v1/misc_datos?on_conflict=owner,modulo,rid', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(body) }); }
           catch (e) { break; }   /* sin red: se reintenta más tarde */
