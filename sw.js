@@ -1,5 +1,5 @@
 // Service worker – Misceláneos (funciona sin conexión)
-const CACHE = 'misc-v38';
+const CACHE = 'misc-v39';
 const BASE = new URL('./', self.location).href;
 const PAGINA = BASE + 'index.html';
 const ARCHIVOS = ['', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'config.js', 'modulos.js', 'version.json'].map(f => BASE + f);
