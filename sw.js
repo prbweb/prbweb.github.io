@@ -1,8 +1,8 @@
 // Service worker – Misceláneos (funciona sin conexión)
-const CACHE = 'misc-v53';
+const CACHE = 'misc-v54';
 const BASE = new URL('./', self.location).href;
 const PAGINA = BASE + 'index.html';
-const ARCHIVOS = ['', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'config.js', 'modulos.js', 'version.json'].map(f => BASE + f);
+const ARCHIVOS = ['', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'config.js', 'modulos.js', 'version.json', 'pdf-crear.js', 'pdf-visor.js', 'pdf-visor-hilo.js'].map(f => BASE + f);
 
 // Copia "limpia" de una respuesta (Android no acepta abrir respuestas que vinieron de una redirección)
 async function limpia(r) {

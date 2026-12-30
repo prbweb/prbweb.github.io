@@ -208,7 +208,7 @@ function cerrar(){
 }
 $('menu').addEventListener('click', e=>{ const b = e.target.closest('.card'); if(b) abrir(b.dataset.id, true); });
 $('volver').onclick = ()=>{ if(history.state && history.state.id) history.back(); else { cerrar(); history.replaceState(null,'',location.pathname); } };
-window.addEventListener('popstate', e=>{ const id = (e.state && e.state.id) || location.hash.slice(1); id && SRC[id] && puede(id) ? abrir(id,false) : cerrar(); });
+window.addEventListener('popstate', e=>{ if(window.__pdfMisc && __pdfMisc.cerrar()) return; const id = (e.state && e.state.id) || location.hash.slice(1); id && SRC[id] && puede(id) ? abrir(id,false) : cerrar(); });
 $('q').addEventListener('input', pintar);
 let actual = null;
 const temaDe = id => { try{ return localStorage.getItem('misc_tema_' + id) === 'claro' ? 'claro' : 'oscuro'; }catch(e){ return 'oscuro'; } };
@@ -220,6 +220,15 @@ $('tema').onclick = ()=>{
   const m = MOD.find(x=>x.id===actual);
   if(m && m.r) cargarFrame(actual);
   else { try{ $('frame').contentWindow.postMessage({miscTema:t}, '*'); }catch(e){ cargarFrame(actual); } }
+};
+/* PDF de los módulos (Ver, Descargar, Compartir): el generador se carga la primera vez que se usa */
+window.miscPDF = (accion, datos)=>{
+  if(window.__pdfMisc) return __pdfMisc.pedir(accion, datos);
+  if(miscPDF.cargando) return; miscPDF.cargando = true;
+  const s = document.createElement('script'); s.src = 'pdf-crear.js'; s.charset = 'utf-8';
+  s.onload = ()=>{ miscPDF.cargando = false; __pdfMisc.pedir(accion, datos); };
+  s.onerror = ()=>{ miscPDF.cargando = false; s.remove(); alert('No se pudo cargar el generador de PDF. Conéctate a internet una vez y vuelve a intentarlo.'); };
+  document.head.appendChild(s);
 };
 window.__miscMOD = MOD;
 window.__miscRefrescar = ()=>{ pintar(); if(actual && !puede(actual)){ cerrar(); history.replaceState(null,'',location.pathname); } };
